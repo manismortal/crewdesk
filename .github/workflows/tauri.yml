@@ -1,0 +1,60 @@
+name: Build Tauri (Rust) packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Tauri ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-24.04
+            args: ""
+          - name: Linux arm64
+            os: ubuntu-24.04-arm
+            args: ""
+          - name: Windows x64
+            os: windows-2022
+            args: ""
+          - name: Windows arm64
+            os: windows-11-arm
+            args: ""
+          - name: macOS Apple Silicon
+            os: macos-14
+            args: "--target aarch64-apple-darwin"
+          - name: macOS Intel
+            os: macos-14
+            args: "--target x86_64-apple-darwin"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ contains(matrix.args, 'aarch64-apple') && 'aarch64-apple-darwin' || contains(matrix.args, 'x86_64-apple') && 'x86_64-apple-darwin' || '' }}
+      - name: Rust bridge core tests
+        shell: bash
+        run: cargo test --manifest-path crates/bridge-core/Cargo.toml
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          releaseName: "Crewdesk __VERSION__"
+          args: ${{ matrix.args }}
