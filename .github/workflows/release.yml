@@ -1,0 +1,62 @@
+name: Build cross-platform packages
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64 + arm64
+            os: ubuntu-24.04
+            build: npm run dist:linux
+            artifacts: |
+              dist/*.AppImage
+              dist/*.deb
+          - name: Windows x64 + arm64
+            os: windows-2022
+            build: npm run dist:win
+            artifacts: |
+              dist/*.exe
+          - name: macOS Intel + Apple Silicon
+            os: macos-14
+            build: npm run dist:mac
+            artifacts: |
+              dist/*.dmg
+              dist/*.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci || npm install
+      - name: Generate app icon
+        shell: bash
+        run: |
+          python3 -m pip install --quiet pillow || python -m pip install --quiet pillow
+          npm run icon
+      - run: npm test
+      - name: Build packages
+        shell: bash
+        run: ${{ matrix.build }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crewdesk-${{ matrix.os }}
+          path: ${{ matrix.artifacts }}
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.artifacts }}
