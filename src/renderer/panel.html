@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' blob:">
+<title>Crewdesk panel</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { height: 100vh; overflow-y: auto; background: var(--surface);
+         border-left: 1px solid var(--border); padding: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+       color: var(--muted); margin: 22px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  .card { background: var(--bg); border: 1px solid var(--border);
+          border-radius: var(--radius); padding: 14px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row + .row { margin-top: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .perm-row { display: flex; align-items: center; gap: 10px; padding: 9px 0;
+              border-bottom: 1px solid var(--border); }
+  .perm-row:last-child { border-bottom: none; }
+  .perm-row .meta { flex: 1; min-width: 0; }
+  .perm-row .name { font-weight: 600; }
+  .perm-row .desc { color: var(--muted); font-size: 12px; }
+  .meter { height: 14px; background: var(--surface-2); border-radius: 999px;
+           overflow: hidden; border: 1px solid var(--border); }
+  .meter > div { height: 100%; width: 0%; border-radius: 999px;
+                 background: linear-gradient(90deg, var(--good), var(--warn), var(--bad));
+                 transition: width 60ms linear; }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad);
+             display: none; animation: pulse 1s infinite; }
+  .rec-dot.on { display: block; }
+  @keyframes pulse { 50% { opacity: 0.3; } }
+  audio { width: 100%; margin-top: 10px; display: none; }
+  audio.on { display: block; }
+  .file-item, .dl-item { display: flex; align-items: center; gap: 8px; padding: 8px 0;
+                         border-bottom: 1px solid var(--border); }
+  .file-item:last-child, .dl-item:last-child { border-bottom: none; }
+  .file-item .meta, .dl-item .meta { flex: 1; min-width: 0; }
+  .file-item .name, .dl-item .name { font-weight: 600; overflow: hidden;
+                                     text-overflow: ellipsis; white-space: nowrap; }
+  .file-item .path, .dl-item .path { color: var(--muted); font-size: 11px; overflow: hidden;
+                                     text-overflow: ellipsis; white-space: nowrap; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+  .kv .k { color: var(--muted); }
+  .kv .v { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .switch-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+  .switch-row .meta { flex: 1; }
+  input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-2); }
+  .status { min-height: 18px; margin-top: 8px; }
+  .close-x { float: right; }
+  nav.pages { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 14px; }
+  nav.pages button { padding: 6px 10px; font-size: 12.5px; border-radius: 999px; }
+  nav.pages button.active { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+  .stat .label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; }
+  .stat .value { font-size: 17px; font-weight: 700; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stat .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), #e07ac8); }
+  #onboarding { position: fixed; inset: 0; background: rgba(10,10,14,0.92); display: none;
+                place-items: center; z-index: 50; padding: 20px; }
+  #onboarding.on { display: grid; }
+  #onboarding .sheet { background: var(--surface); border: 1px solid var(--border);
+                       border-radius: 16px; padding: 24px; max-width: 420px; width: 100%; }
+  #onboarding h3 { margin: 0 0 8px; font-size: 20px; }
+  section.flash { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <button class="close-x" id="closeBtn" title="Close panel">✕</button>
+
+
+  <nav class="pages" id="pageNav">
+    <button data-page="dashboard" class="active">Dashboard</button>
+    <button data-page="agents">Agents</button>
+    <button data-page="tools">Tools &amp; Local AI</button>
+    <button data-page="downloads">Downloads</button>
+    <button data-page="permissions">Permissions</button>
+    <button data-page="settings">Settings / Pairing</button>
+  </nav>
+
+  <div id="onboarding"><div class="sheet">
+    <h3 id="obTitle">Welcome</h3>
+    <p class="muted" id="obText"></p>
+    <div class="row" style="margin-top:16px">
+      <button id="obNext" class="primary">Next</button>
+      <button id="obSkip">Skip</button>
+    </div>
+  </div></div>
+
+  <section id="sec-dashboard" data-page="dashboard">
+    <h2>Dashboard</h2>
+    <div class="cards">
+      <div class="stat"><div class="label">Bridge</div><div class="value" id="dashBridge">—</div><div class="sub" id="dashBridgeSub"></div></div>
+      <div class="stat"><div class="label">GPU</div><div class="value" id="dashGpu">—</div><div class="sub" id="dashGpuSub"></div><div class="bar"><div id="dashVram" style="width:0%"></div></div></div>
+      <div class="stat"><div class="label">Agent team</div><div class="value" id="dashAgents">—</div><div class="sub" id="dashAgentsSub"></div></div>
+      <div class="stat"><div class="label">Tasks</div><div class="value" id="dashTasks">—</div><div class="sub" id="dashTasksSub"></div></div>
+      <div class="stat"><div class="label">Local AI</div><div class="value" id="dashAi">—</div><div class="sub" id="dashAiSub"></div></div>
+      <div class="stat"><div class="label">Downloads</div><div class="value" id="dashDl">Idle</div><div class="sub" id="dashDlSub"></div><div class="bar"><div id="dashDlBar" style="width:0%"></div></div></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="dashRefresh">Refresh</button></div>
+    <h2 style="margin-top:16px">Activity</h2>
+    <div class="card"><div id="activityFeed" class="muted small">No bridge activity yet — every action Muse takes on this PC appears here.</div></div>
+  </section>
+
+  <section id="sec-localai" data-page="tools">
+    <h2>Local AI</h2>
+    <div class="card" id="localAiCard"><span class="muted small">Loading…</span></div>
+  </section>
+
+  <!-- Microphone -->
+  <section id="sec-mic" data-page="tools">
+    <h2>Microphone</h2>
+    <div class="card">
+      <div class="row">
+        <select id="micDevice" class="grow" aria-label="Microphone device">
+          <option value="">Default microphone</option>
+        </select>
+        <button id="micRefresh" title="Refresh device list">Refresh</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="meter grow"><div id="micLevel"></div></div>
+        <span class="rec-dot" id="recDot"></span>
+        <span class="muted small" id="recTime">00:00</span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="micTest" class="primary">Test mic</button>
+        <button id="recBtn">Record</button>
+        <button id="recSave" disabled>Save recording…</button>
+      </div>
+      <audio id="recAudio" controls></audio>
+      <div class="status muted small" id="micStatus">
+        Test your good PC mic here, record a voiceover, then save it as a file
+        to attach in Muse. Nothing is uploaded until you attach it.
+      </div>
+    </div>
+  </section>
+
+  <!-- Permissions -->
+  <section id="sec-permissions" data-page="permissions">
+    <h2>Permissions</h2>
+    <div class="card">
+      <div id="permList"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="permReset">Reset to defaults</button>
+        <span class="muted small">Web: only muse.ai can ask. Bridge: only paired Muse with your token.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Local files -->
+  <section id="sec-files" data-page="downloads">
+    <h2>Local files</h2>
+    <div class="card">
+      <div class="row">
+        <button id="chooseFiles" class="primary">Choose files…</button>
+        <button id="openDownloads">Downloads</button>
+        <button id="openHome">Home folder</button>
+        <button id="openTerminal">Terminal</button>
+      </div>
+      <div id="fileList"></div>
+      <div class="status muted small" id="fileStatus">
+        Pick files here to open or reveal them, then drag them into the Muse
+        chat (or use Muse's attach button) when you want to share them.
+      </div>
+    </div>
+    <h2>Recent downloads</h2>
+    <div class="card"><div id="dlList"><span class="muted small">No downloads yet this session.</span></div></div>
+  </section>
+
+
+  <!-- Local Agent Bridge -->
+  <section id="sec-bridge" data-page="settings">
+    <h2>Local Agent Bridge</h2>
+    <div class="card">
+      <label class="switch-row">
+        <span class="meta">Enable bridge<div class="muted small" id="bridgeStatus">Off. Muse cannot reach this PC.</div></span>
+        <input type="checkbox" id="bridgeEnabled">
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button id="bridgePair" class="primary">Generate pairing code</button>
+        <button id="bridgeRevoke">Revoke pairing</button>
+        <button id="bridgeKill" class="danger">Kill switch</button>
+      </div>
+      <div class="status" id="controlling" style="display:none;color:var(--warn);font-weight:700">
+        Muse is controlling mouse/keyboard — press Esc to stop</div>
+      <div class="status" id="pairingCode" style="font-size:20px;font-weight:700;letter-spacing:0.12em"></div>
+      <div class="muted small">Give the pairing code to Muse in chat (expires in 10 minutes, one-time use).
+        The bridge listens on localhost only — see BRIDGE.md for Tailscale/SSH access.</div>
+      <h2 style="margin-top:16px">Approved folders</h2>
+      <div id="bridgeFolders"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="bridgeAddFolder">Approve folder…</button>
+      </div>
+      <h2 style="margin-top:16px">Audit log</h2>
+      <div id="auditList"><span class="muted small">No bridge activity yet.</span></div>
+      <div class="row" style="margin-top:10px">
+        <button id="auditClear">Clear audit log</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Team -->
+  <section id="sec-team" data-page="agents">
+    <h2>Agent team & overnight queue</h2>
+    <div class="card">
+      <label class="switch-row">
+        <span class="meta">Full-Allow (Tanvir mode)
+          <div class="muted small" id="fullAllowStatus">Off — Muse asks per category.</div></span>
+        <select id="fullAllow">
+          <option value="off">Off</option>
+          <option value="session">Until app closes</option>
+          <option value="always">Always</option>
+        </select>
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button id="agentsStatus">Check coding agents</button>
+        <button id="skillsList">List skills</button>
+      </div>
+      <div class="status muted small" id="agentsOut"></div>
+      <h2 style="margin-top:16px">Team board</h2>
+      <div class="row">
+        <input type="text" id="taskTitle" class="grow" placeholder="Task title">
+        <select id="taskAssignee">
+          <option value="Muse">Muse</option><option value="pi">Pi</option>
+          <option value="codex">Codex</option><option value="claude">Claude</option>
+          <option value="antigravity">Antigravity</option>
+        </select>
+      </div>
+      <label class="switch-row">
+        <span class="meta">Needs my PC<div class="muted small">Off = Muse cloud / overnight while PC sleeps</div></span>
+        <input type="checkbox" id="taskNeedsPc" checked>
+      </label>
+      <div class="row"><button id="taskAdd" class="primary">Add task</button></div>
+      <div id="teamList" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- System -->
+  <section id="sec-system" data-page="settings">
+    <h2>System</h2>
+    <div class="card" id="sysInfo"><span class="muted small">Loading…</span></div>
+
+    <h2>App settings</h2>
+    <div class="card">
+      <label class="switch-row">
+        <span class="meta">Start on login<div class="muted small">Launch Crewdesk when Ubuntu starts</div></span>
+        <input type="checkbox" id="setAutostart">
+      </label>
+      <label class="switch-row">
+        <span class="meta">Close to tray<div class="muted small">Keep running in the background when closed</div></span>
+        <input type="checkbox" id="setTray">
+      </label>
+      <label class="switch-row">
+        <span class="meta">Global shortcut Ctrl+Shift+M<div class="muted small">Show / hide Muse from anywhere (may not work on Wayland)</div></span>
+        <input type="checkbox" id="setShortcut">
+      </label>
+      <label class="switch-row">
+        <span class="meta">Ask where to save downloads<div class="muted small">Otherwise files go to your Downloads folder</div></span>
+        <input type="checkbox" id="setAskDownload">
+      </label>
+      <div class="row" style="margin-top:10px">
+        <button id="notifyTest">Test notification</button>
+        <button id="clearData" class="danger">Clear site data / sign out</button>
+      </div>
+      <div class="status muted small" id="appVersion"></div>
+    </div>
+  </section>
+
+<script src="panel.js"></script>
+</body>
+</html>
