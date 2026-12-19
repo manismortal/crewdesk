@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Crewdesk toolbar</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body { display: flex; align-items: center; gap: 6px; padding: 8px 10px; height: 54px;
+         background: var(--surface); border-bottom: 1px solid var(--border); }
+  .icon-btn { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; flex: none; }
+  .icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
+                  stroke-linecap: round; stroke-linejoin: round; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-right: 4px; flex: none; }
+  .brand .spark { width: 22px; height: 22px; border-radius: 6px; flex: none;
+                  background: linear-gradient(135deg, #8b7cf6, #e07ac8); display: grid; place-items: center; }
+  .brand .spark svg { width: 14px; height: 14px; fill: #fff; }
+  .url { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px;
+         background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+         padding: 7px 14px; color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; }
+  .url .lock { color: var(--good); flex: none; display: grid; place-items: center; }
+  .url .lock svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+  .url span { overflow: hidden; text-overflow: ellipsis; }
+  .spinner { width: 14px; height: 14px; flex: none; border-radius: 50%;
+             border: 2px solid var(--border); border-top-color: var(--accent);
+             animation: spin 0.8s linear infinite; display: none; }
+  .spinner.on { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .mic-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .mic-dot.allow { background: var(--good); }
+  .mic-dot.deny { background: var(--bad); }
+  .label-btn { height: 36px; display: flex; align-items: center; gap: 7px; flex: none; }
+  @media (max-width: 760px) { .brand .name, .label-btn .txt { display: none; } }
+</style>
+</head>
+<body>
+  <div class="brand">
+    <div class="spark"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></div>
+    <span class="name">Muse</span>
+  </div>
+
+  <button class="icon-btn" id="back" title="Back" aria-label="Back">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="icon-btn" id="forward" title="Forward" aria-label="Forward">
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="icon-btn" id="reload" title="Reload (Ctrl+R)" aria-label="Reload">
+    <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5"/></svg></button>
+  <button class="icon-btn" id="home" title="Muse home" aria-label="Home">
+    <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></button>
+
+  <div class="url" id="urlPill" title="Click to copy URL">
+    <span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <span id="urlText">muse.ai</span>
+    <div class="spinner" id="spinner"></div>
+  </div>
+
+  <button class="label-btn" id="micBtn" title="Microphone test & recorder">
+    <span class="mic-dot" id="micDot"></span><span class="txt">Mic</span>
+  </button>
+  <button class="label-btn" id="panelBtn" title="Permissions, files & system panel">
+    <span class="txt">Panel</span>
+  </button>
+
+<script src="toolbar.js"></script>
+</body>
+</html>
