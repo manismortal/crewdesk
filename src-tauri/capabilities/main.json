@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main-capability",
+  "description": "Trusted local bridge panel only. The muse.ai native-chat webview (label \"muse\") has NO capability file, therefore no IPC access to Rust commands. Chat is the real muse.ai, never a rebuilt client.",
+  "windows": [
+    "panel"
+  ],
+  "permissions": [
+    "core:default",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "dialog:allow-message",
+    "notification:allow-notify"
+  ]
+}
